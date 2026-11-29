@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bigknoxy/joshbot/internal/format"
 	"github.com/bigknoxy/joshbot/internal/log"
 	"gopkg.in/telebot.v3"
 )
@@ -436,6 +437,10 @@ func (s *TelegramStreamer) writeLocked(editor telegramEditor, final bool) bool {
 	// unaffected -- only the bytes on the wire change.
 	payload := s.buf
 	if mode == telebot.ModeMarkdown {
+		// The reply is rendered for the channel it is going to before it is
+		// converted: Telegram has no tables, and a table arrives as rows of
+		// pipes the reader cannot scan.
+		payload = format.Telegram().Render(payload).Text
 		payload = MarkdownToHTML(payload)
 		mode = telebot.ModeHTML
 	}

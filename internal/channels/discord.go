@@ -16,6 +16,7 @@ import (
 	"github.com/bigknoxy/joshbot/internal/bus"
 	"github.com/bigknoxy/joshbot/internal/commands"
 	"github.com/bigknoxy/joshbot/internal/config"
+	"github.com/bigknoxy/joshbot/internal/format"
 	"github.com/bigknoxy/joshbot/internal/log"
 )
 
@@ -53,6 +54,7 @@ func discordCommandList() []discordCommand {
 // connection. In production it is a real *discordgo.Session.
 type discordSession interface {
 	ChannelMessageSend(channelID, content string, options ...discordgo.RequestOption) (*discordgo.Message, error)
+	ChannelMessageSendComplex(channelID string, data *discordgo.MessageSend, options ...discordgo.RequestOption) (*discordgo.Message, error)
 	ChannelTyping(channelID string, options ...discordgo.RequestOption) error
 }
 
@@ -482,12 +484,26 @@ func (d *DiscordChannel) Send(msg bus.OutboundMessage) error {
 	// nothing arrives is worse than one that tells the user where it is.
 	msg.Content = describeUnsentAttachments(msg.Content, msg.Attachments)
 
+	// A reply is written once, in Markdown, and rendered for the channel it
+	// is going to. Discord renders a narrow Markdown subset and has an
+	// embed: a structured answer goes in one, a plain one stays a message.
+	rendered := format.Discord().Render(msg.Content)
+	msg.Content = rendered.Text
+
 	// Parts after the first carry a "— Part N of M —" header. Re-split with
 	// that reserved so header+part still fits.
 	const partHeaderOverhead = 35
 	parts := splitMessage(msg.Content, DiscordMaxMessageLen)
 	if len(parts) > 1 {
 		parts = splitMessage(msg.Content, DiscordMaxMessageLen-partHeaderOverhead)
+	}
+
+	// An embed carries the whole reply in one box. It is used only when the
+	// reply fits inside Discord's embed limits, because an embed that is
+	// truncated is a reply with a hole in it; anything longer goes out as
+	// messages, where every word survives.
+	if embed := discordEmbedPayload(rendered.Embed); embed != nil && len(parts) <= 1 {
+		return d.sendEmbed(s, channelID, embed, stopCh)
 	}
 
 	for i, part := range parts {
@@ -535,6 +551,59 @@ func (d *DiscordChannel) Send(msg bus.OutboundMessage) error {
 	}
 
 	return nil
+}
+
+// discordEmbedPayload turns a rendered embed into Discord's own shape. A nil
+// embed stays nil: the reply goes out as a message instead.
+func discordEmbedPayload(e *format.Embed) *discordgo.MessageEmbed {
+	if e == nil {
+		return nil
+	}
+	out := &discordgo.MessageEmbed{
+		Title:       e.Title,
+		Description: e.Description,
+	}
+	for _, f := range e.Fields {
+		out.Fields = append(out.Fields, &discordgo.MessageEmbedField{
+			Name:   f.Name,
+			Value:  f.Value,
+			Inline: f.Inline,
+		})
+	}
+	if e.Footer != "" {
+		out.Footer = &discordgo.MessageEmbedFooter{Text: e.Footer}
+	}
+	return out
+}
+
+// sendEmbed sends a structured reply as a Discord embed, with the same
+// retry policy the message path uses.
+func (d *DiscordChannel) sendEmbed(s discordSession, channelID string, embed *discordgo.MessageEmbed, stopCh chan struct{}) error {
+	var lastErr error
+	delay := d.retryDelay
+	for attempt := 0; attempt < d.maxRetries; attempt++ {
+		_, err := s.ChannelMessageSendComplex(channelID, &discordgo.MessageSend{
+			Embeds: []*discordgo.MessageEmbed{embed},
+		})
+		if err == nil {
+			return nil
+		}
+		lastErr = err
+		log.Warn("failed to send discord embed, retrying",
+			"attempt", attempt+1, "max_retries", d.maxRetries,
+			"error", err, "channel_id", channelID,
+		)
+		if !isDiscordRetryable(err) {
+			break
+		}
+		select {
+		case <-time.After(delay):
+			delay = time.Duration(math.Min(float64(delay*2), float64(d.maxRetryDelay)))
+		case <-stopCh:
+			return fmt.Errorf("stopped while retrying: %w", lastErr)
+		}
+	}
+	return fmt.Errorf("failed to send discord embed after %d retries: %w", d.maxRetries, lastErr)
 }
 
 // discordPermanentCodes are discordgo REST error codes that will never succeed

@@ -58,6 +58,7 @@ var promptEnvelopeTags = []string{
 	"current_time",
 	"conversation_context",
 	"personality",
+	"channel",
 }
 
 // sanitizeMCPDescription makes a server-supplied description safe to place in

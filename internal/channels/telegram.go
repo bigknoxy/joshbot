@@ -21,6 +21,7 @@ import (
 	"github.com/bigknoxy/joshbot/internal/bus"
 	"github.com/bigknoxy/joshbot/internal/commands"
 	"github.com/bigknoxy/joshbot/internal/config"
+	"github.com/bigknoxy/joshbot/internal/format"
 	"github.com/bigknoxy/joshbot/internal/log"
 	"github.com/bigknoxy/joshbot/internal/providers"
 	"gopkg.in/telebot.v3"
@@ -1488,6 +1489,19 @@ func (t *TelegramChannel) Send(msg bus.OutboundMessage) error {
 
 	if bot == nil {
 		return fmt.Errorf("bot not initialized")
+	}
+
+	// A reply is written once, in Markdown, and rendered for the channel it
+	// is going to: Telegram has no tables, so the renderer turns them into
+	// something a phone can read. The rendered text is Markdown, so it goes
+	// through the same conversion below.
+	//
+	// Only a caller that asked for Markdown gets the treatment. A caller
+	// that asked for HTML is sending markup it built itself, and a caller
+	// that asked for nothing is sending plain text -- a plain send must not
+	// turn into a formatted one behind its back.
+	if parseMode == telebot.ModeMarkdown {
+		msg.Content = format.Telegram().Render(msg.Content).Text
 	}
 
 	// Parts after the first carry a "— Part N of M —" header. Re-split with

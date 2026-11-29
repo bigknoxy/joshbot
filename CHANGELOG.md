@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Added
+- **Every gateway channel renders the reply for the place it will be read (#530).** A Markdown table sent over Telegram now arrives as something a phone can read -- a fixed-width block when the table is narrow enough, one labelled bullet per row when it is wider -- instead of rows of pipes. Discord sends a structured answer as an embed and a plain one as a message. The CLI is unchanged: a terminal reads Markdown as it should.
+
+### Fixed
+- **The model is told which channel it is replying on (#530).** A reply written for a phone is no longer written as if for a terminal, and long prose is wrapped to a width a phone can show.
+
 ## [1.72.0] - 2026-11-28
 
 ### Documentation

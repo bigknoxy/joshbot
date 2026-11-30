@@ -18,6 +18,7 @@ import (
 type fakeDiscordSender struct {
 	mu        sync.Mutex
 	sent      []string
+	embeds    []*discordgo.MessageEmbed
 	typing    int
 	failFirst int
 	failErr   error
@@ -32,6 +33,29 @@ func (f *fakeDiscordSender) ChannelMessageSend(channelID, content string, _ ...d
 	}
 	f.sent = append(f.sent, content)
 	return &discordgo.Message{ID: "1", ChannelID: channelID, Content: content}, nil
+}
+
+// ChannelMessageSendComplex records an embed send. The reply that carries an
+// embed has no content of its own, so the embed is what the test reads.
+func (f *fakeDiscordSender) ChannelMessageSendComplex(channelID string, data *discordgo.MessageSend, _ ...discordgo.RequestOption) (*discordgo.Message, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.failFirst > 0 {
+		f.failFirst--
+		return nil, f.failErr
+	}
+	f.embeds = append(f.embeds, data.Embeds...)
+	f.sent = append(f.sent, data.Content)
+	return &discordgo.Message{ID: "1", ChannelID: channelID, Content: data.Content}, nil
+}
+
+// sentEmbeds returns the embeds that were sent.
+func (f *fakeDiscordSender) sentEmbeds() []*discordgo.MessageEmbed {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	out := make([]*discordgo.MessageEmbed, len(f.embeds))
+	copy(out, f.embeds)
+	return out
 }
 
 func (f *fakeDiscordSender) ChannelTyping(channelID string, _ ...discordgo.RequestOption) error {

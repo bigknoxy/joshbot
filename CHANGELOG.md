@@ -6,6 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Added
+- **Every gateway channel renders the reply for the place it will be read (#530).** A Markdown table sent over Telegram now arrives as something a phone can read -- a fixed-width block when the table is narrow enough, one labelled bullet per row when it is wider -- instead of rows of pipes. Discord sends a structured answer as an embed and a plain one as a message. The CLI is unchanged: a terminal reads Markdown as it should.
+
+### Fixed
+- **The model is told which channel it is replying on (#530).** A reply written for a phone is no longer written as if for a terminal, and long prose is wrapped to a width a phone can show.
+- **A reply that is too long for one Telegram message is split after it is rendered, not before (#530).** Turning a table into readable rows makes the text longer, so a reply that fits as Markdown could still be rejected by Telegram whole -- and the reader would get nothing. The split is now made on the text that goes on the wire, and a table that has to be split repeats its header, so the values in the later messages stay attributable to their columns.
+- **A structured Discord answer that is longer than one message still arrives as an embed (#530).** The embed limits are larger than the message limit, and the embed only exists when the whole reply fits inside them, so the message limit was no reason to send it as a wall of text.
+- **A split Telegram reply keeps its table's header row on both split routes.** The non-streaming `Send` path split the rendered text and never repeated the header, so the values in the later messages were not attributable to their columns. The cut is now made on the canonical Markdown and each part is rendered afterwards.
+- **A table split by Telegram is joined to its header without a blank line.** The remainder of a cut begins with the newline the cut was made at; joining the header to it with another newline made the rows a block of their own, and a block without a header is not a table, so the rows arrived as the pipes the model wrote.
+- **A Discord heading that does not fit the embed title limit makes no embed.** The title was truncated, so a reader saw a heading that stopped mid-word while every other limit made the whole embed nil.
+- **A table with a header and no rows is rendered instead of being left as pipes**, and a table written without the outer pipes (`Name | Status` over `--- | ---`) is recognised as a table.
+- **A row with more cells than its header keeps the extra cells** instead of losing them, and an indented code block is left alone rather than rewrapped.
+- **A plain Telegram send arrives byte for byte.** The renderer is for the agent's replies; a caller that asked for no parse mode is sending text it built itself.
+- **A Discord answer with a heading inside a code fence is a message, not an empty embed.** The rule that decides "is this reply structured?" was a second, fence-blind copy of the heading rule, and the two disagreed.
+- **A long Discord section is still an embed.** Whether a structured answer arrived as an embed or as a wall of text depended on the heading depth the model happened to choose, because a section body lands in a field and a field is a quarter of the size of the description. A section that does not fit is split across fields now.
+- **A Discord table goes out in a code block**, the shape the code claimed it produced: Discord has no table syntax, and the rows used to arrive as bare pipes.
+- **Discord prose is wrapped to a width a chat window can show**, the treatment Telegram already got.
+- **A fixed-width Telegram table block is sized for a phone.** A block is rendered in a monospace font, so the prose width does not fit the bubble; a block that does not fit becomes a labelled list instead.
+- **The lead-in and the table in a Discord embed are on separate lines** instead of glued into one.
+
 ## [1.72.0] - 2026-11-28
 
 ### Documentation

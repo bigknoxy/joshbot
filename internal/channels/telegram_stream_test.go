@@ -443,7 +443,10 @@ func TestFinishMarksAnInterruptedStream(t *testing.T) {
 	if !strings.Contains(last, "partial answer") {
 		t.Fatalf("the partial text was lost: %q", last)
 	}
-	if !strings.Contains(last, "cut short") || !strings.Contains(last, "provider closed the connection") {
+	// The final edit is rendered for the phone, so the prose is wrapped and
+	// a phrase can straddle two lines. The words are what has to be there.
+	flat := strings.Join(strings.Fields(last), " ")
+	if !strings.Contains(flat, "cut short") || !strings.Contains(flat, "provider closed the connection") {
 		t.Fatalf("the failure is invisible in the chat: %q", last)
 	}
 }

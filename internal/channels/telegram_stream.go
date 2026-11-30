@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bigknoxy/joshbot/internal/format"
 	"github.com/bigknoxy/joshbot/internal/log"
 	"gopkg.in/telebot.v3"
 )
@@ -392,11 +393,18 @@ func (s *TelegramStreamer) flushLocked(final bool) {
 	// Roll over at the hard 4096-byte limit. splitMessage does it
 	// code-fence-aware, so a message that ends mid-fence is closed and the
 	// next one reopens it.
+	//
+	// The final write renders the buffer for Telegram, and the rendering can
+	// make it longer than the source: a table becomes one labelled bullet per
+	// row, and the column names repeat in every one of them. Telegram
+	// measures a message after entities parsing, so a part has to fit after
+	// the rendering, not before it -- a part that only fits as Markdown is a
+	// part Telegram rejects whole, and the reader gets nothing.
 	for {
-		if len(s.buf) <= TelegramMaxMessageLen {
+		if len(s.buf) <= TelegramMaxMessageLen && (!final || telegramRenderedFits(s.buf)) {
 			break
 		}
-		head, rest := splitOnce(s.buf, TelegramMaxMessageLen)
+		head, rest := splitForTelegram(s.buf, TelegramMaxMessageLen)
 		// The buffer is only advanced once the head has actually landed:
 		// truncating it first and then failing the write would drop the tail
 		// on the floor, which is the one outcome streaming must never have.
@@ -413,6 +421,16 @@ func (s *TelegramStreamer) flushLocked(final bool) {
 	}
 
 	s.writeLocked(editor, final)
+}
+
+// telegramRenderedFits reports whether a Markdown part still fits in one
+// Telegram message after it is rendered for Telegram. The rendering can make
+// a part longer than the source it came from -- a table becomes one labelled
+// bullet per row, and the column names repeat in every one of them -- and
+// Telegram measures the message after entities parsing, so the limit belongs
+// on the text that goes on the wire.
+func telegramRenderedFits(markdown string) bool {
+	return len(format.For("telegram").Render(markdown).Text) <= TelegramMaxMessageLen
 }
 
 // writeLocked sends or edits the current message so it displays s.buf, and
@@ -436,6 +454,10 @@ func (s *TelegramStreamer) writeLocked(editor telegramEditor, final bool) bool {
 	// unaffected -- only the bytes on the wire change.
 	payload := s.buf
 	if mode == telebot.ModeMarkdown {
+		// The reply is rendered for the channel it is going to before it is
+		// converted: Telegram has no tables, and a table arrives as rows of
+		// pipes the reader cannot scan.
+		payload = format.For("telegram").Render(payload).Text
 		payload = MarkdownToHTML(payload)
 		mode = telebot.ModeHTML
 	}

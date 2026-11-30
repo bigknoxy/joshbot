@@ -565,6 +565,12 @@ func (a *Agent) process(ctx context.Context, msg bus.InboundMessage) (string, er
 
 	// Build system prompt with conversation context
 	systemPrompt := a.BuildSystemPromptFor(ctx, msg.Content)
+	// Tell the model where the reply is going. A reply written for a phone
+	// and a reply written for a terminal are not the same reply, and the
+	// model cannot guess which one it is writing.
+	if hint := channelHintFor(msg.Channel); hint != "" {
+		systemPrompt += "\n\n<channel>\n" + hint + "\n</channel>"
+	}
 	if summary := sess.ConversationSummary(); summary != "" {
 		systemPrompt += "\n\n<conversation_context>\n" + summary + "\n</conversation_context>"
 	}

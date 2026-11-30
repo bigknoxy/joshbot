@@ -1556,8 +1556,24 @@ joshbot also speaks Discord (gateway websocket + REST via the pure-Go
 - `allow_from` entries are numeric Discord user IDs (snowflakes), usernames, or
   global names. Like Telegram, **an empty allowlist rejects everyone.**
 - Env overrides: `JOSHBOT_CHANNELS__DISCORD__ENABLED`, `JOSHBOT_CHANNELS__DISCORD__TOKEN`, `JOSHBOT_CHANNELS__DISCORD__ALLOW_FROM` (comma-separated).
-- Messages over 2000 chars are split (code-fence aware); the bot ignores its own
-  and other bots' messages; `/help` and `/new` work as text commands.
+- The bot ignores its own and other bots' messages; `/help` and `/new` work as
+  text commands.
+
+### One answer, shaped for the channel it arrives in
+
+joshbot writes one answer. The channel it goes out on decides how that answer
+is *rendered*, so a roster that arrives on a phone is readable there and the
+same answer still reads as a table in your terminal.
+
+| Channel | What a reply looks like |
+| --- | --- |
+| CLI | The answer as written — Markdown, tables and all. A terminal reads Markdown as it should. |
+| Telegram | Rendered for a phone: a table that fits the screen becomes a fixed-width block, a wider one becomes one labelled line per row, and headings are bold. A reply too long for one message is split *after* it is rendered, and a split table repeats its header row so the values stay attributable to their columns. |
+| Discord | A structured answer (a heading, a table, a section) arrives as an embed with its sections as fields. A plain answer stays a plain message, and a reply too big for an embed goes out as messages, where every word survives. |
+
+The renderer lives in the channel's send path, not in the agent: the session
+history keeps the canonical Markdown, so a message read on Telegram and re-read
+in the CLI is the same message.
 
 Telegram and Discord can both be enabled at once — the message bus fans out
 every outbound reply to each registered channel, so each one gets its own

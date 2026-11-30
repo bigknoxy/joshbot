@@ -20,6 +20,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A table with a header and no rows is rendered instead of being left as pipes**, and a table written without the outer pipes (`Name | Status` over `--- | ---`) is recognised as a table.
 - **A row with more cells than its header keeps the extra cells** instead of losing them, and an indented code block is left alone rather than rewrapped.
 - **A plain Telegram send arrives byte for byte.** The renderer is for the agent's replies; a caller that asked for no parse mode is sending text it built itself.
+- **A Discord answer with a heading inside a code fence is a message, not an empty embed.** The rule that decides "is this reply structured?" was a second, fence-blind copy of the heading rule, and the two disagreed.
+- **A long Discord section is still an embed.** Whether a structured answer arrived as an embed or as a wall of text depended on the heading depth the model happened to choose, because a section body lands in a field and a field is a quarter of the size of the description. A section that does not fit is split across fields now.
+- **A Discord table goes out in a code block**, the shape the code claimed it produced: Discord has no table syntax, and the rows used to arrive as bare pipes.
+- **Discord prose is wrapped to a width a chat window can show**, the treatment Telegram already got.
+- **A fixed-width Telegram table block is sized for a phone.** A block is rendered in a monospace font, so the prose width does not fit the bubble; a block that does not fit becomes a labelled list instead.
+- **The lead-in and the table in a Discord embed are on separate lines** instead of glued into one.
 
 ## [1.72.0] - 2026-11-28
 

@@ -10,6 +10,12 @@ import (
 // has to scroll sideways to read.
 const telegramWidth = 42
 
+// telegramBlockWidth is the width a fixed-width table block is allowed to
+// be. A block is rendered in a monospace font, and a monospace character is
+// wider than a proportional one, so a block that fits the prose width does
+// not fit the phone: the bubble gives a block around 32 columns.
+const telegramBlockWidth = 32
+
 // telegramRenderer renders a reply for Telegram.
 type telegramRenderer struct{}
 
@@ -18,6 +24,25 @@ func (telegramRenderer) Render(markdown string) Message {
 }
 
 func (telegramRenderer) Channel() string { return "telegram" }
+
+// Hint tells the model where its reply is going, so it can write the answer
+// for that place instead of for a terminal.
+//
+// A reply written for a terminal is a good reply in a terminal and a bad one
+// on a phone: a Markdown table arrives as a row of pipes the reader cannot
+// scan, and a 200-character line arrives as six wrapped fragments. Telling
+// the model the channel is cheaper than rendering the wrong shape back into
+// something readable.
+//
+// The hint is a nudge, not a contract: the renderers are what guarantee the
+// shape. A model that ignores the hint still gets a readable reply.
+func (telegramRenderer) Hint() string {
+	return "You are replying on Telegram, where the reader is on a phone. " +
+		"Do not use Markdown tables: Telegram has no tables, and a table arrives " +
+		"as unreadable rows of pipes. Prefer a short list with one item per line. " +
+		"Keep lines short -- under about 60 characters -- because long lines wrap " +
+		"badly on a narrow screen."
+}
 
 // renderTelegram converts canonical Markdown into something a phone can read.
 //
@@ -283,7 +308,7 @@ func renderTable(block string) string {
 		}
 		total += w
 	}
-	if total <= telegramWidth {
+	if total <= telegramBlockWidth {
 		return renderTableBlock(headers, rows, widths)
 	}
 	return renderTableList(headers, rows)
@@ -439,8 +464,15 @@ func renderProse(block string) string {
 	return strings.Join(out, "\n")
 }
 
-// wrapLine wraps one line of prose, keeping any list marker at the front.
+// wrapLine wraps one line of prose to the Telegram width, keeping any list
+// marker at the front.
 func wrapLine(line string) string {
+	return wrapLineAt(line, telegramWidth)
+}
+
+// wrapLineAt wraps one line of prose to a given width, keeping any list
+// marker at the front.
+func wrapLineAt(line string, width int) string {
 	if strings.TrimSpace(line) == "" {
 		return line
 	}
@@ -453,16 +485,16 @@ func wrapLine(line string) string {
 	if len(words) == 0 {
 		return line
 	}
-	width := telegramWidth - utf8.RuneCountInString(marker)
-	if width < 20 {
-		width = telegramWidth
+	wrapWidth := width - utf8.RuneCountInString(marker)
+	if wrapWidth < 20 {
+		wrapWidth = width
 	}
 
 	var b strings.Builder
 	b.WriteString(marker)
 	current := words[0]
 	for _, word := range words[1:] {
-		if utf8.RuneCountInString(current)+1+utf8.RuneCountInString(word) > width {
+		if utf8.RuneCountInString(current)+1+utf8.RuneCountInString(word) > wrapWidth {
 			b.WriteString(current)
 			b.WriteString("\n")
 			b.WriteString(strings.Repeat(" ", utf8.RuneCountInString(marker)))

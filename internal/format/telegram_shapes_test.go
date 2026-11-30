@@ -82,3 +82,21 @@ func TestTelegramRenderer_AnEmptyCellInTheMiddleKeepsTheLaterValuesInPlace(t *te
 		t.Fatalf("the owner value is not under the owner column:\n%s", out)
 	}
 }
+
+// A fixed-width block is rendered in a monospace font, and a monospace
+// character is wider than a proportional one, so a block that fits the prose
+// width does not fit the phone: the bubble gives a block around 32 columns.
+func TestTelegramRenderer_AWideTableBecomesALabelledList(t *testing.T) {
+	// The table is wider than the block width and narrower than the prose
+	// width, so the block width is the only rule that decides its shape.
+	reply := "| Name | Status |\n|---|---|\n| a-very-long-container-name | running |\n"
+
+	out := Telegram().Render(reply).Text
+
+	if strings.Contains(out, "```") {
+		t.Fatalf("a table that does not fit the phone was rendered as a block:\n%s", out)
+	}
+	if !strings.Contains(out, "**Name**") || !strings.Contains(out, "running") {
+		t.Fatalf("the values are missing:\n%s", out)
+	}
+}

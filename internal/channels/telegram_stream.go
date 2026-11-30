@@ -430,7 +430,7 @@ func (s *TelegramStreamer) flushLocked(final bool) {
 // Telegram measures the message after entities parsing, so the limit belongs
 // on the text that goes on the wire.
 func telegramRenderedFits(markdown string) bool {
-	return len(format.Telegram().Render(markdown).Text) <= TelegramMaxMessageLen
+	return len(format.For("telegram").Render(markdown).Text) <= TelegramMaxMessageLen
 }
 
 // writeLocked sends or edits the current message so it displays s.buf, and
@@ -457,7 +457,7 @@ func (s *TelegramStreamer) writeLocked(editor telegramEditor, final bool) bool {
 		// The reply is rendered for the channel it is going to before it is
 		// converted: Telegram has no tables, and a table arrives as rows of
 		// pipes the reader cannot scan.
-		payload = format.Telegram().Render(payload).Text
+		payload = format.For("telegram").Render(payload).Text
 		payload = MarkdownToHTML(payload)
 		mode = telebot.ModeHTML
 	}

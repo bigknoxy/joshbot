@@ -45,7 +45,9 @@ func TestDiscordRenderer_APlainAnswerStaysAMessage(t *testing.T) {
 	if msg.Embed != nil {
 		t.Fatalf("a plain answer should stay a message, got an embed: %+v", msg.Embed)
 	}
-	if msg.Text != reply {
+	// The words are the reply's; the prose may be rewrapped so it fits a
+	// chat window.
+	if strings.Join(strings.Fields(msg.Text), " ") != reply {
 		t.Fatalf("the text changed:\ngot:  %q\nwant: %q", msg.Text, reply)
 	}
 }
@@ -66,7 +68,7 @@ func TestDiscordRenderer_AnAnswerTooBigForAnEmbedStaysAMessage(t *testing.T) {
 	}
 }
 
-func TestDiscordRenderer_TheTextIsAlwaysTheCanonicalMarkdown(t *testing.T) {
+func TestDiscordRenderer_TheTextKeepsTheCanonicalMarkdown(t *testing.T) {
 	reply := "## Title\n\nBody text.\n"
 
 	msg := Discord().Render(reply)

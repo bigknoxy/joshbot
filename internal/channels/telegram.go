@@ -1691,7 +1691,7 @@ func splitForTelegram(content string, maxLen int) (string, string) {
 		maxLen = 1
 	}
 	head, rest := splitOnce(content, maxLen)
-	for len(format.Telegram().Render(head).Text) > maxLen {
+	for len(format.For("telegram").Render(head).Text) > maxLen {
 		smaller := len(head) / 2
 		if smaller < 1 {
 			smaller = 1
@@ -1728,7 +1728,7 @@ func telegramParts(content string, limit int) []string {
 		// A reply that fits is one part. The cut is only made when the
 		// rendered text does not fit, so a reply that was never too long is
 		// never cut.
-		if rendered := format.Telegram().Render(rest).Text; len(rendered) <= limit {
+		if rendered := format.For("telegram").Render(rest).Text; len(rendered) <= limit {
 			parts = append(parts, rendered)
 			break
 		}
@@ -1736,7 +1736,7 @@ func telegramParts(content string, limit int) []string {
 		if head == "" {
 			break
 		}
-		parts = append(parts, format.Telegram().Render(head).Text)
+		parts = append(parts, format.For("telegram").Render(head).Text)
 		rest = remainder
 	}
 	return parts

@@ -487,7 +487,7 @@ func (d *DiscordChannel) Send(msg bus.OutboundMessage) error {
 	// A reply is written once, in Markdown, and rendered for the channel it
 	// is going to. Discord renders a narrow Markdown subset and has an
 	// embed: a structured answer goes in one, a plain one stays a message.
-	rendered := format.Discord().Render(msg.Content)
+	rendered := format.For("discord").Render(msg.Content)
 	msg.Content = rendered.Text
 
 	// Parts after the first carry a "— Part N of M —" header. Re-split with
@@ -566,13 +566,9 @@ func discordEmbedPayload(e *format.Embed) *discordgo.MessageEmbed {
 	}
 	for _, f := range e.Fields {
 		out.Fields = append(out.Fields, &discordgo.MessageEmbedField{
-			Name:   f.Name,
-			Value:  f.Value,
-			Inline: f.Inline,
+			Name:  f.Name,
+			Value: f.Value,
 		})
-	}
-	if e.Footer != "" {
-		out.Footer = &discordgo.MessageEmbedFooter{Text: e.Footer}
 	}
 	return out
 }

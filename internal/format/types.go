@@ -24,14 +24,12 @@ type Embed struct {
 	Title       string
 	Description string
 	Fields      []EmbedField
-	Footer      string
 }
 
 // EmbedField is one named section of an embed.
 type EmbedField struct {
-	Name   string
-	Value  string
-	Inline bool
+	Name  string
+	Value string
 }
 
 // Renderer turns canonical Markdown into what one channel can show.
@@ -40,6 +38,10 @@ type Renderer interface {
 	Render(markdown string) Message
 	// Channel is the channel name this renderer serves ("telegram", ...).
 	Channel() string
+	// Hint tells the model where its reply is going, so it can write the
+	// answer for that place instead of for a terminal. An empty hint means
+	// the channel needs none.
+	Hint() string
 }
 
 // Telegram returns the renderer for Telegram.
@@ -75,3 +77,4 @@ type identity struct{}
 
 func (identity) Render(markdown string) Message { return Message{Text: markdown} }
 func (identity) Channel() string                { return "identity" }
+func (identity) Hint() string                   { return "" }

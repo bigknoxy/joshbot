@@ -51,7 +51,12 @@ func TestDiscordChannel_SendKeepsAPlainReplyAMessage(t *testing.T) {
 		t.Fatalf("a plain reply should not become an embed: %+v", embeds)
 	}
 	messages := fake.messages()
-	if len(messages) != 1 || messages[0] != reply {
-		t.Fatalf("the message changed: %v", messages)
+	if len(messages) != 1 {
+		t.Fatalf("expected one message, got %d: %v", len(messages), messages)
+	}
+	// The words are the reply's; the prose may be rewrapped so it fits a
+	// chat window.
+	if strings.Join(strings.Fields(messages[0]), " ") != reply {
+		t.Fatalf("the message changed: %q", messages[0])
 	}
 }

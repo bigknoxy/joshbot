@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+
+### Fixed
+
+## [1.73.0] - 2026-11-30
+
+### Added
 - **Every gateway channel renders the reply for the place it will be read (#530).** A Markdown table sent over Telegram now arrives as something a phone can read -- a fixed-width block when the table is narrow enough, one labelled bullet per row when it is wider -- instead of rows of pipes. Discord sends a structured answer as an embed and a plain one as a message. The CLI is unchanged: a terminal reads Markdown as it should.
 
 ### Fixed

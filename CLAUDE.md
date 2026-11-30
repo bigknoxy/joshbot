@@ -1,6 +1,6 @@
 # joshbot — Architect's Guide
 
-joshbot is a self-hosted Go personal AI assistant (~56.6K LOC non-test, 2,897 test functions across 355 test files in cmd+internal — measured 2026-11-28). Single binary, zero runtime deps.
+joshbot is a self-hosted Go personal AI assistant (~57.8K LOC non-test, 2,940 test functions across 370 test files in cmd+internal — measured 2026-11-30). Single binary, zero runtime deps.
 
 **`AGENTS.md` (repo root) is the full agent guide** — key interfaces, code style, naming, concurrency and logging patterns, complete gotchas list. Read it before non-trivial work. This file is the quick index.
 

@@ -21,7 +21,7 @@
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
-        version = "1.72.0";
+        version = "1.73.0";
         assets = {
           x86_64-linux = { asset = "joshbot_v${version}_linux_amd64"; hash = "sha256-hPVaIiz8Vf/RPsdXavER4TdgDeZULNDJAbB1RqZx5qw="; };
           aarch64-linux = { asset = "joshbot_v${version}_linux_arm64"; hash = "sha256-hJotqL4slXbp/l0ftPpyep+JEB5Y1DxEZATh4irGSMA="; };

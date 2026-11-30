@@ -7,7 +7,7 @@
 [![GitHub release](https://img.shields.io/github/v/release/bigknoxy/joshbot?include_prereleases)](https://github.com/bigknoxy/joshbot/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**A nanobot-class personal AI agent as a single ~22MB Go binary — no Python, no venv.** Self-hosted, curl to running in under a minute, and scriptable enough to test in CI. Self-learning memory, skill self-creation, subagent delegation, multi-provider LLM routing, and Telegram/Discord chat all ship in the one static binary.
+**A nanobot-class personal AI agent as a single ~16MB Go binary — no Python, no venv.** Self-hosted, curl to running in under a minute, and scriptable enough to test in CI. Self-learning memory, skill self-creation, subagent delegation, multi-provider LLM routing, and Telegram/Discord chat all ship in the one static binary.
 
 <p align="center">
   <img src="docs/demo.gif" alt="joshbot demo: a real agent turn — a tool call, the tool's real output, and an answer built from it — with no API key and no network" width="680">
@@ -20,7 +20,7 @@ That is `joshbot demo`: a real agent turn, real tools, no API key, no network, n
 | | joshbot | Typical Python agent (e.g. nanobot) |
 |---|---|---|
 | **Install** | `curl … \| bash` → one binary | `pip`/`venv`, interpreter + wheels to keep in sync |
-| **Runtime deps** | Zero — static Go binary (~22MB) | CPython + a dependency tree |
+| **Runtime deps** | Zero — static Go binary (~16MB) | CPython + a dependency tree |
 | **Startup** | No interpreter, no imports — the binary is the runtime | Interpreter + import cost |
 | **Shell safety** | Deny-listed **and** env-stripped (no API keys inherited), optional OS sandbox | Varies |
 | **Untrusted skills** | Inert until `joshbot skills trust`, bound to a directory-tree hash | Varies |

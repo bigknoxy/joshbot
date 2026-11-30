@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+### Documentation
+- **The binary's size is quoted as the size the reader downloads (#533).** The README, the Nix flake and the parity doc said 19MB and 22MB; the published linux-amd64 asset is 16MB. The Homebrew formula and the Nix flake now pin the hashes of the artifacts v1.73.0 actually published.
+
 ## [1.73.0] - 2026-11-30
 
 ### Added

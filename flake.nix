@@ -10,7 +10,7 @@
   # or recompute one directly:
   #
   #   nix hash file --sri joshbot_v<ver>_linux_amd64
-  description = "A nanobot-class personal AI agent as a single ~19MB Go binary — no Python, no venv";
+  description = "A nanobot-class personal AI agent as a single ~16MB Go binary — no Python, no venv";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -23,10 +23,10 @@
         pkgs = nixpkgs.legacyPackages.${system};
         version = "1.73.0";
         assets = {
-          x86_64-linux = { asset = "joshbot_v${version}_linux_amd64"; hash = "sha256-hPVaIiz8Vf/RPsdXavER4TdgDeZULNDJAbB1RqZx5qw="; };
-          aarch64-linux = { asset = "joshbot_v${version}_linux_arm64"; hash = "sha256-hJotqL4slXbp/l0ftPpyep+JEB5Y1DxEZATh4irGSMA="; };
-          x86_64-darwin = { asset = "joshbot_v${version}_darwin_amd64"; hash = "sha256-8R43j9WX6HtNh6IQzXK6nX+OpVWqi1wuPXn53kYgSwk="; };
-          aarch64-darwin = { asset = "joshbot_v${version}_darwin_arm64"; hash = "sha256-yrDxBfzAoeFgTMszfGEQNGOH2UtqdaRufskhDWDfa3M="; };
+          x86_64-linux = { asset = "joshbot_v${version}_linux_amd64"; hash = "sha256-qNq+aK4bCbzR/O1xncGS66Mw8ZeqAjE0pQEIXPxyvJo="; };
+          aarch64-linux = { asset = "joshbot_v${version}_linux_arm64"; hash = "sha256-Cp8PRhZt8cMCfmdPMVgm0S2lw7x7baoycZ3xki2unvY="; };
+          x86_64-darwin = { asset = "joshbot_v${version}_darwin_amd64"; hash = "sha256-WbMakyrp6sjIUellrTgLuv2Sdzjwpj0sWzpzXHEH1xE="; };
+          aarch64-darwin = { asset = "joshbot_v${version}_darwin_arm64"; hash = "sha256-IC55X6thdgB418KWvpGJnuTq8e2zNlQ2nMBqXFgcnok="; };
         };
       in
       rec {
@@ -49,7 +49,7 @@
           meta = with pkgs.lib; {
             description = "Nanobot-class personal AI agent as a single static Go binary";
             longDescription = ''
-              A nanobot-class personal AI agent in one ~19MB static Go binary —
+              A nanobot-class personal AI agent in one ~16MB static Go binary —
               no Python, no venv, no runtime dependencies. Self-hosted, curl to
               running, scriptable enough to test in CI.
             '';

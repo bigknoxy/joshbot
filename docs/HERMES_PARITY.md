@@ -108,4 +108,4 @@ word, desktop apps, IDE (ACP) adapters, skill marketplaces, cloud sandbox
 backends, DSPy self-evolution, SQLite session storage. Keep and advertise
 what's already ahead: preflight, fail-loud onboarding, the `agent -m`
 exit-code contract, hash-pinned trust, Landlock/Seatbelt sandboxing, and the
-single ~19 MB binary.
+single ~16 MB binary.

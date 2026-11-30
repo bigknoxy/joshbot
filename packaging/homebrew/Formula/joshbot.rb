@@ -9,7 +9,7 @@ class Joshbot < Formula
   desc "Nanobot-class personal AI agent as a single static Go binary"
   homepage "https://github.com/bigknoxy/joshbot"
   url "https://github.com/bigknoxy/joshbot/archive/refs/tags/v1.73.0.tar.gz"
-  sha256 "0614c96582fceb076468ded39af61bf34665ef57b41782ca722b254d5b895ce8"
+  sha256 "db0e2aa22db19f348861bab871706cadbc0510206639731ebd8a5ff5891642fd"
   license "MIT"
   head "https://github.com/bigknoxy/joshbot.git", branch: "main"
 

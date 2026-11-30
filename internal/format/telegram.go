@@ -86,6 +86,11 @@ func renderBlock(block string) string {
 		// A code fence is already what the reader wants: a monospace block
 		// that keeps its own line breaks.
 		return block
+	case isIndentedCode(block):
+		// An indented block is code too. Wrapping it would break the line
+		// the model wrote and collapse the spacing it aligned on, so the
+		// reader would copy code that does not run.
+		return block
 	default:
 		return renderProse(block)
 	}
@@ -133,16 +138,53 @@ func TelegramTableHeader(markdown string, offset int) string {
 	for start > 0 && isTableRow(lines[start-1]) {
 		start--
 	}
-	block := strings.Join(lines[start:cut], "\n")
-	if !isTable(block) {
+
+	// The table's separator is the last separator row above the cut, and the
+	// header is the line right above it. Looking for the pair rather than
+	// assuming the block starts with the header keeps the answer right when
+	// the walk ran past the table into a line of prose that happened to
+	// carry a pipe.
+	sep := -1
+	for i := cut - 1; i >= start; i-- {
+		if isTableSeparator(lines[i]) {
+			sep = i
+			break
+		}
+	}
+	if sep <= start {
 		return ""
 	}
-	return lines[start] + "\n" + lines[start+1]
+	header := lines[sep-1]
+	if !isTableRow(header) {
+		return ""
+	}
+	return header + "\n" + lines[sep]
 }
 
-// isTableRow reports whether a line is a row of a Markdown table.
+// isTableRow reports whether a line could be part of a Markdown table.
+//
+// A row has pipes in it. The outer pipes are optional -- a GFM table may be
+// written as "Name | Status" over "--- | ---" -- so requiring a leading pipe
+// would miss half the tables a model writes. The separator row counts: it is
+// part of the table, and the header sits right above it.
 func isTableRow(line string) bool {
-	return strings.HasPrefix(strings.TrimSpace(line), "|")
+	trimmed := strings.TrimSpace(line)
+	if trimmed == "" {
+		return false
+	}
+	return strings.Contains(trimmed, "|")
+}
+
+// isIndentedCode reports whether a block is Markdown's indented code: a block
+// whose lines start with four spaces.
+func isIndentedCode(block string) bool {
+	for _, line := range strings.Split(block, "\n") {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		return strings.HasPrefix(line, "    ")
+	}
+	return false
 }
 
 // isTable reports whether a block is a Markdown table: a header row of pipes
@@ -152,13 +194,28 @@ func isTable(block string) bool {
 	if len(lines) < 2 {
 		return false
 	}
-	if !strings.HasPrefix(strings.TrimSpace(lines[0]), "|") {
+	// The separator row is the signal: a header row of pipes on its own is
+	// prose that happens to contain a pipe, and a GFM table may be written
+	// without the outer pipes ("Name | Status" over "--- | ---").
+	if !isTableSeparator(lines[1]) {
 		return false
 	}
-	sep := strings.TrimSpace(lines[1])
-	if !strings.HasPrefix(sep, "|") {
+	header := strings.TrimSpace(lines[0])
+	if header == "" || isTableSeparator(header) {
 		return false
 	}
+	return strings.Contains(header, "|")
+}
+
+// isTableSeparator reports whether a line is a Markdown table's separator
+// row: cells of dashes, with or without the outer pipes.
+func isTableSeparator(line string) bool {
+	sep := strings.TrimSpace(line)
+	if sep == "" {
+		return false
+	}
+	sep = strings.TrimPrefix(sep, "|")
+	sep = strings.TrimSuffix(sep, "|")
 	hasDash := false
 	for _, r := range sep {
 		switch r {
@@ -189,20 +246,32 @@ func renderTable(block string) string {
 		}
 		rows = append(rows, parseTableRow(line))
 	}
-	if len(headers) == 0 || len(rows) == 0 {
+	if len(headers) == 0 {
 		return block
 	}
+	if len(rows) == 0 {
+		// A table with a header and no rows is still a table. Returning the
+		// block unchanged would put the pipe-and-dash rows on the phone --
+		// the very output this renderer exists to remove -- so the header is
+		// rendered as the line of column names it is.
+		return renderTableHeader(headers)
+	}
 
+	// The columns are sized from the widest row, not only from the header:
+	// a row with more cells than the header has would otherwise lose the
+	// cells past the header's count, and the reader would never know the
+	// value was dropped.
 	widths := make([]int, len(headers))
 	for i, h := range headers {
 		widths[i] = utf8.RuneCountInString(h)
 	}
 	for _, row := range rows {
 		for i, cell := range row {
-			if i < len(widths) {
-				if n := utf8.RuneCountInString(cell); n > widths[i] {
-					widths[i] = n
-				}
+			if i >= len(widths) {
+				widths = append(widths, 0)
+			}
+			if n := utf8.RuneCountInString(cell); n > widths[i] {
+				widths[i] = n
 			}
 		}
 	}
@@ -218,6 +287,18 @@ func renderTable(block string) string {
 		return renderTableBlock(headers, rows, widths)
 	}
 	return renderTableList(headers, rows)
+}
+
+// renderTableHeader renders the column names of a table that has no rows.
+func renderTableHeader(headers []string) string {
+	var b strings.Builder
+	for i, h := range headers {
+		if i > 0 {
+			b.WriteString(" · ")
+		}
+		b.WriteString("**" + h + "**")
+	}
+	return b.String()
 }
 
 // renderTableBlock renders a table as a fixed-width block: the header row, a

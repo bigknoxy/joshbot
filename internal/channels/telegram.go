@@ -1500,18 +1500,28 @@ func (t *TelegramChannel) Send(msg bus.OutboundMessage) error {
 	// that asked for HTML is sending markup it built itself, and a caller
 	// that asked for nothing is sending plain text -- a plain send must not
 	// turn into a formatted one behind its back.
-	if parseMode == telebot.ModeMarkdown {
-		msg.Content = format.Telegram().Render(msg.Content).Text
-	}
-
+	//
 	// Parts after the first carry a "— Part N of M —" header. Re-split with
 	// that reserved so header+part still fits, rather than truncating the
 	// part afterwards — truncation used to chop off the closing code fence
 	// that splitMessage had just added.
 	const partHeaderOverhead = 35
-	parts := splitMessage(msg.Content, TelegramMaxMessageLen)
-	if len(parts) > 1 {
-		parts = splitMessage(msg.Content, TelegramMaxMessageLen-partHeaderOverhead)
+	var parts []string
+	if parseMode == telebot.ModeMarkdown {
+		// The cut is made on the canonical Markdown and each part is
+		// rendered afterwards: a table that has to be split repeats its
+		// header row, so the values in the later parts stay attributable to
+		// their columns, and the cut is made so that the *rendered* part
+		// fits inside Telegram's limit.
+		parts = telegramParts(msg.Content, TelegramMaxMessageLen)
+		if len(parts) > 1 {
+			parts = telegramParts(msg.Content, TelegramMaxMessageLen-partHeaderOverhead)
+		}
+	} else {
+		parts = splitMessage(msg.Content, TelegramMaxMessageLen)
+		if len(parts) > 1 {
+			parts = splitMessage(msg.Content, TelegramMaxMessageLen-partHeaderOverhead)
+		}
 	}
 
 	for i, part := range parts {
@@ -1654,6 +1664,81 @@ func splitMessage(content string, maxLen int) []string {
 		content = suffix
 	}
 
+	return parts
+}
+
+// splitForTelegram cuts a Markdown part so that the rendered text fits in one
+// Telegram message, and keeps a split table readable.
+//
+// The cut is the fence-aware one the streamer already uses, shortened until
+// the rendered part fits: the rendering can make a reply longer than the
+// Markdown it came from, and Telegram measures a message after entities
+// parsing.
+//
+// When the cut lands inside a table, the rest carries the table's header row,
+// so the values in the later parts stay attributable to their columns. The
+// remainder begins with the newline the cut was made at, so that newline is
+// taken off before the header is joined to the rows: a blank line between
+// them would make the rows a block of their own, and a block without a
+// header is not a table.
+func splitForTelegram(content string, maxLen int) (string, string) {
+	// The content can be shorter than the limit and still be too long after
+	// the rendering, so the cut has to work on what is there.
+	if maxLen > len(content) {
+		maxLen = len(content)
+	}
+	if maxLen < 1 {
+		maxLen = 1
+	}
+	head, rest := splitOnce(content, maxLen)
+	for len(format.Telegram().Render(head).Text) > maxLen {
+		smaller := len(head) / 2
+		if smaller < 1 {
+			smaller = 1
+		}
+		next, tail := splitOnce(head, smaller)
+		if len(next) >= len(head) {
+			// The part cannot be cut any further: it is a single line the
+			// renderer cannot shorten. Send it as it is rather than dropping
+			// the answer; Telegram's own limit is the next guard.
+			break
+		}
+		head, rest = next, tail+rest
+	}
+	if header := format.TelegramTableHeader(content, len(content)-len(rest)); header != "" &&
+		!strings.HasPrefix(rest, header) {
+		rest = header + "\n" + strings.TrimPrefix(rest, "\n")
+	}
+	return head, rest
+}
+
+// telegramParts splits a Markdown reply into the parts Telegram should
+// receive.
+//
+// The cut is made on the canonical Markdown and each part is rendered
+// afterwards. Cutting the rendered text instead would split a table without
+// its header: the later part would carry bare rows the reader cannot
+// attribute to a column. The cut is made so that the *rendered* part fits
+// inside Telegram's limit, because the rendering can make a reply longer than
+// the Markdown it came from.
+func telegramParts(content string, limit int) []string {
+	var parts []string
+	rest := content
+	for rest != "" {
+		// A reply that fits is one part. The cut is only made when the
+		// rendered text does not fit, so a reply that was never too long is
+		// never cut.
+		if rendered := format.Telegram().Render(rest).Text; len(rendered) <= limit {
+			parts = append(parts, rendered)
+			break
+		}
+		head, remainder := splitForTelegram(rest, limit)
+		if head == "" {
+			break
+		}
+		parts = append(parts, format.Telegram().Render(head).Text)
+		rest = remainder
+	}
 	return parts
 }
 

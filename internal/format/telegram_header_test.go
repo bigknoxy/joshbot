@@ -41,3 +41,15 @@ func TestTelegramTableHeader_FindsTheHeaderOfAnAlreadySplitTable(t *testing.T) {
 		t.Fatalf("the header is %q", header)
 	}
 }
+
+// A table written without the outer pipes is a table too, and a cut inside
+// it has to repeat its header -- otherwise the rows in the later part are
+// not attributable to their columns.
+func TestTelegramTableHeader_FindsTheHeaderOfATableWithoutOuterPipes(t *testing.T) {
+	markdown := "ID | Name\n--- | ---\n1 | one\n2 | two\n3 | three\n"
+
+	header := TelegramTableHeader(markdown, len("ID | Name\n--- | ---\n1 | one\n"))
+	if header != "ID | Name\n--- | ---" {
+		t.Fatalf("the header of a table without outer pipes is %q", header)
+	}
+}

@@ -111,7 +111,12 @@ func discordEmbed(markdown string) *Embed {
 			flush()
 			text := strings.TrimSpace(strings.TrimLeft(trimmedLine, "#"))
 			if embed.Title == "" && text != "" {
-				embed.Title = truncate(text, discordEmbedTitleLimit)
+				// The title is not truncated. Every other part of the embed
+				// that does not fit makes the whole embed nil, and a
+				// truncated title is a reply with a hole in it: the reader
+				// sees a heading that stops mid-word and nobody records
+				// that anything was lost.
+				embed.Title = text
 				continue
 			}
 			currentName = text

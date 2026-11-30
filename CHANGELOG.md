@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The model is told which channel it is replying on (#530).** A reply written for a phone is no longer written as if for a terminal, and long prose is wrapped to a width a phone can show.
 - **A reply that is too long for one Telegram message is split after it is rendered, not before (#530).** Turning a table into readable rows makes the text longer, so a reply that fits as Markdown could still be rejected by Telegram whole -- and the reader would get nothing. The split is now made on the text that goes on the wire, and a table that has to be split repeats its header, so the values in the later messages stay attributable to their columns.
 - **A structured Discord answer that is longer than one message still arrives as an embed (#530).** The embed limits are larger than the message limit, and the embed only exists when the whole reply fits inside them, so the message limit was no reason to send it as a wall of text.
+- **A split Telegram reply keeps its table's header row on both split routes.** The non-streaming `Send` path split the rendered text and never repeated the header, so the values in the later messages were not attributable to their columns. The cut is now made on the canonical Markdown and each part is rendered afterwards.
+- **A table split by Telegram is joined to its header without a blank line.** The remainder of a cut begins with the newline the cut was made at; joining the header to it with another newline made the rows a block of their own, and a block without a header is not a table, so the rows arrived as the pipes the model wrote.
+- **A Discord heading that does not fit the embed title limit makes no embed.** The title was truncated, so a reader saw a heading that stopped mid-word while every other limit made the whole embed nil.
+- **A table with a header and no rows is rendered instead of being left as pipes**, and a table written without the outer pipes (`Name | Status` over `--- | ---`) is recognised as a table.
+- **A row with more cells than its header keeps the extra cells** instead of losing them, and an indented code block is left alone rather than rewrapped.
+- **A plain Telegram send arrives byte for byte.** The renderer is for the agent's replies; a caller that asked for no parse mode is sending text it built itself.
 
 ## [1.72.0] - 2026-11-28
 

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/bigknoxy/joshbot/internal/format"
+	"gopkg.in/telebot.v3"
 )
 
 // A wide table renders into one labelled bullet per row, and the column names
@@ -85,6 +86,20 @@ func TestStreamedTableFitsTelegramAfterRendering(t *testing.T) {
 		for _, label := range []string{"ID", "Name", "Host", "Notes"} {
 			if !strings.Contains(c.text, label) {
 				t.Fatalf("a message carries rows without the %s column", label)
+			}
+		}
+		// The rows have to be rendered, not raw pipe rows. A table split
+		// with a blank line between the header and the rows is two blocks
+		// rather than one table, and the rows come out as the pipes the
+		// model wrote. Only the final writes are rendered: the interim
+		// edits show the model's progress as it comes, and the last edit
+		// replaces them.
+		if c.mode == telebot.ModeDefault {
+			continue
+		}
+		for _, line := range strings.Split(c.text, "\n") {
+			if strings.HasPrefix(strings.TrimSpace(line), "|") {
+				t.Fatalf("a message carries a raw pipe row:\n%s", c.text)
 			}
 		}
 	}

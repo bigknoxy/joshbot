@@ -393,11 +393,18 @@ func (s *TelegramStreamer) flushLocked(final bool) {
 	// Roll over at the hard 4096-byte limit. splitMessage does it
 	// code-fence-aware, so a message that ends mid-fence is closed and the
 	// next one reopens it.
+	//
+	// The final write renders the buffer for Telegram, and the rendering can
+	// make it longer than the source: a table becomes one labelled bullet per
+	// row, and the column names repeat in every one of them. Telegram
+	// measures a message after entities parsing, so a part has to fit after
+	// the rendering, not before it -- a part that only fits as Markdown is a
+	// part Telegram rejects whole, and the reader gets nothing.
 	for {
-		if len(s.buf) <= TelegramMaxMessageLen {
+		if len(s.buf) <= TelegramMaxMessageLen && (!final || telegramRenderedFits(s.buf)) {
 			break
 		}
-		head, rest := splitOnce(s.buf, TelegramMaxMessageLen)
+		head, rest := splitForTelegram(s.buf, TelegramMaxMessageLen)
 		// The buffer is only advanced once the head has actually landed:
 		// truncating it first and then failing the write would drop the tail
 		// on the floor, which is the one outcome streaming must never have.
@@ -414,6 +421,54 @@ func (s *TelegramStreamer) flushLocked(final bool) {
 	}
 
 	s.writeLocked(editor, final)
+}
+
+// telegramRenderedFits reports whether a Markdown part still fits in one
+// Telegram message after it is rendered for Telegram. The rendering can make
+// a part longer than the source it came from -- a table becomes one labelled
+// bullet per row, and the column names repeat in every one of them -- and
+// Telegram measures the message after entities parsing, so the limit belongs
+// on the text that goes on the wire.
+func telegramRenderedFits(markdown string) bool {
+	return len(format.Telegram().Render(markdown).Text) <= TelegramMaxMessageLen
+}
+
+// splitForTelegram cuts a Markdown part so that the rendered text fits in one
+// Telegram message, and keeps a split table readable.
+//
+// The cut is the fence-aware one the streamer already uses, shortened until
+// the rendered part fits. When the cut lands inside a table, the rest carries
+// the table's header row, so the values in the later parts stay attributable
+// to their columns.
+func splitForTelegram(content string, maxLen int) (string, string) {
+	// The buffer can be shorter than the limit and still be too long after
+	// the rendering, so the cut has to work on what is there.
+	if maxLen > len(content) {
+		maxLen = len(content)
+	}
+	if maxLen < 1 {
+		maxLen = 1
+	}
+	head, rest := splitOnce(content, maxLen)
+	for len(format.Telegram().Render(head).Text) > maxLen {
+		smaller := len(head) / 2
+		if smaller < 1 {
+			smaller = 1
+		}
+		next, tail := splitOnce(head, smaller)
+		if len(next) >= len(head) {
+			// The part cannot be cut any further: it is a single line the
+			// renderer cannot shorten. Send it as it is rather than dropping
+			// the answer; Telegram's own limit is the next guard.
+			break
+		}
+		head, rest = next, tail+rest
+	}
+	if header := format.TelegramTableHeader(content, len(content)-len(rest)); header != "" &&
+		!strings.HasPrefix(rest, header) {
+		rest = header + "\n" + rest
+	}
+	return head, rest
 }
 
 // writeLocked sends or edits the current message so it displays s.buf, and

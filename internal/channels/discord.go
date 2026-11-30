@@ -498,11 +498,12 @@ func (d *DiscordChannel) Send(msg bus.OutboundMessage) error {
 		parts = splitMessage(msg.Content, DiscordMaxMessageLen-partHeaderOverhead)
 	}
 
-	// An embed carries the whole reply in one box. It is used only when the
-	// reply fits inside Discord's embed limits, because an embed that is
-	// truncated is a reply with a hole in it; anything longer goes out as
-	// messages, where every word survives.
-	if embed := discordEmbedPayload(rendered.Embed); embed != nil && len(parts) <= 1 {
+	// An embed carries the whole reply in one box. The renderer only builds
+	// one when the whole reply fits inside Discord's embed limits, because an
+	// embed that is truncated is a reply with a hole in it; anything longer
+	// arrives without an embed and goes out as messages, where every word
+	// survives.
+	if embed := discordEmbedPayload(rendered.Embed); embed != nil {
 		return d.sendEmbed(s, channelID, embed, stopCh)
 	}
 

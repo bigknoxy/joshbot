@@ -91,6 +91,60 @@ func renderBlock(block string) string {
 	}
 }
 
+// TelegramTableHeader returns the header and separator rows of the Markdown
+// table that the cut at the given byte offset lands inside, or "" when the
+// cut is not inside a table.
+//
+// A table that is too long for one Telegram message is split, and the part
+// that carries the rest of the rows repeats the header: without it the rows
+// arrive as bare pipes and the values stop being attributable to their
+// columns.
+func TelegramTableHeader(markdown string, offset int) string {
+	if offset <= 0 || offset > len(markdown) {
+		return ""
+	}
+
+	lines := strings.Split(markdown, "\n")
+
+	// The line the cut lands after: the cut is at a line boundary, so the
+	// line before it is the last line of the part that was cut off.
+	cut := 0
+	seen := 0
+	for i, line := range lines {
+		if seen+len(line)+1 > offset {
+			break
+		}
+		seen += len(line) + 1
+		cut = i + 1
+	}
+	if cut == 0 {
+		return ""
+	}
+
+	// The cut splits a table only when the rows continue on the other side.
+	if cut >= len(lines) || !isTableRow(lines[cut]) || !isTableRow(lines[cut-1]) {
+		return ""
+	}
+
+	// Walk up the table block the cut landed in. A block that was itself
+	// split already carries a repeated header, so the walk finds the header
+	// of the table the rows belong to.
+	start := cut - 1
+	for start > 0 && isTableRow(lines[start-1]) {
+		start--
+	}
+	block := strings.Join(lines[start:cut], "\n")
+	if !isTable(block) {
+		return ""
+	}
+	return lines[start] + "\n" + lines[start+1]
+}
+
+// isTableRow reports whether a line is a row of a Markdown table.
+func isTableRow(line string) bool {
+	return strings.HasPrefix(strings.TrimSpace(line), "|")
+}
+
 // isTable reports whether a block is a Markdown table: a header row of pipes
 // and a separator row of dashes.
 func isTable(block string) bool {
@@ -201,7 +255,7 @@ func renderTableList(headers []string, rows [][]string) string {
 				b.WriteString(cell)
 				continue
 			}
-			b.WriteString("**" + name + "**: " + cell)
+			b.WriteString("**" + name + "**:\u00a0" + cell)
 		}
 		b.WriteString("\n")
 	}

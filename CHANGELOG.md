@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **The model is told which channel it is replying on (#530).** A reply written for a phone is no longer written as if for a terminal, and long prose is wrapped to a width a phone can show.
+- **A reply that is too long for one Telegram message is split after it is rendered, not before (#530).** Turning a table into readable rows makes the text longer, so a reply that fits as Markdown could still be rejected by Telegram whole -- and the reader would get nothing. The split is now made on the text that goes on the wire, and a table that has to be split repeats its header, so the values in the later messages stay attributable to their columns.
+- **A structured Discord answer that is longer than one message still arrives as an embed (#530).** The embed limits are larger than the message limit, and the embed only exists when the whole reply fits inside them, so the message limit was no reason to send it as a wall of text.
 
 ## [1.72.0] - 2026-11-28
 

@@ -284,6 +284,13 @@ jobs:
           push: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          # The runtime stage installs packages by name, and BuildKit keys that
+          # layer on the command rather than on what the alpine repository
+          # holds today. Serving it from the cache is how the published v1.73.0
+          # image ended up with libssl3 3.5.9-r1 and CVE-2026-124709, while a
+          # build by hand fetched 3.5.10-r0 and scanned clean (#539). The
+          # builder stage stays cached, so the build stays cheap.
+          no-cache-filters: runtime
 
   deploy-pages:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'

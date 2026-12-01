@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 ### Fixed
+- **The container image CI builds is now the image a fresh build produces (#539).** The runtime stage installs its packages by name, and BuildKit keys that layer on the command rather than on what the alpine repository holds today, so the build cache served it with the packages it had when the layer was first built. The published v1.73.0 image therefore carried libssl3 3.5.9-r1 and CVE-2026-124709, while a build by hand fetched 3.5.10-r0 and scanned clean. Every workflow that builds the image now leaves the runtime stage out of the cache, and a test fails if one of them stops doing so.
 
 ### Documentation
 - **The binary's size is quoted as the size the reader downloads (#533).** The README, the Nix flake and the parity doc said 19MB and 22MB; the published linux-amd64 asset is 16MB. The Homebrew formula and the Nix flake now pin the hashes of the artifacts v1.73.0 actually published.

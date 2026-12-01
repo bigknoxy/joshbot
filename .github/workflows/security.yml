@@ -209,6 +209,15 @@ jobs:
         # rebuilding the image from scratch a second time. load: true is
         # required (unlike docker-build's push:false/no-load) because trivy
         # needs the image in the local daemon to scan it by tag.
+        #
+        # The runtime stage is the exception: it installs packages by name,
+        # and BuildKit keys that layer on the command rather than on what the
+        # alpine repository holds today. Serving it from the cache is how the
+        # published v1.73.0 image ended up with libssl3 3.5.9-r1 and
+        # CVE-2026-124709, while a build by hand fetched 3.5.10-r0 and
+        # scanned clean (#539). The scan has to measure the image a user
+        # pulls, so this job builds the runtime stage fresh. The builder
+        # stage stays cached, so the build stays cheap.
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -218,6 +227,7 @@ jobs:
           tags: local/scan:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          no-cache-filters: runtime
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image

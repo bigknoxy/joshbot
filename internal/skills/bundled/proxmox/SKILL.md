@@ -38,6 +38,40 @@ pvesh get /storage
 pvesh get /nodes/<node>/summary
 ```
 
+## Counting Resources
+
+A list of guests prints one row per guest and no totals, so a summary written
+from it by hand is a summary whose numbers can be wrong. Pipe the list through
+this and the machine counts it — the command finds the `status` column itself,
+so the same one works for `pct list`, for `qm list`, and for any other table
+that has a status column:
+
+```bash
+pct list | awk -v what=containers '
+  BEGIN { if (what == "") what = "guests" }
+  NR == 1 { for (i = 1; i <= NF; i++) if (tolower($i) == "status") c = i; next }
+  /^[-\t +=|]*$/ { next }
+  NF && c && $c != "" { n[$c]++; t++ }
+  END {
+    if (!NR) { print "the list command returned no table" > "/dev/stderr"; exit 1 }
+    if (!c) { print "the table has no status column" > "/dev/stderr"; exit 1 }
+    for (s in n) printf "%s %s: %d\n", what, s, n[s]
+    printf "%s total: %d\n", what, t
+  }'
+```
+
+It prints one line per status and a `total:` line, and the per-status counts
+add up to the total. It fails rather than guess: a list command that printed
+no table, or a table with no status column, is an error — not a total of
+zero. Run it on the list you are about to report: substitute your own list
+command for `pct list`, and set `what` to the name of what you are counting
+(`containers`, `VMs`). Count each node you are reporting on separately.
+
+Quote those numbers rather than counting the rows yourself. If you list the
+guests yourself, the number in the heading must be the number of rows you
+show, and the per-status counts must add up to it. If you cannot attribute
+every row to a status, say how many rows you are showing and claim no total.
+
 ## Troubleshooting
 
 ```bash

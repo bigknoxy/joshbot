@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 ### Fixed
+- **A count in a reply is a count the machine made (#532).** A reply listed the Proxmox containers and said "20 total, 14 running" over nineteen rows: the model had counted the rows of `pct list` by eye, and the arithmetic was wrong. The system prompt now says that a count must match the rows on the page, that every row in a list belongs in the total claimed, and that a total nobody can account for is no total -- say how many rows you are showing instead. The bundled Proxmox skill documents a command that counts the list it is given: it finds the status column itself, so it works for `pct list`, for `qm list`, and for any other table that has one, and it fails rather than report a total of zero when the list command printed nothing. The model quotes numbers the machine counted rather than counting rows itself. A test runs the documented command against the tables `pct list` and `qm list` really print.
 
 ### Documentation
 - **The binary's size is quoted as the size the reader downloads (#533).** The README, the Nix flake and the parity doc said 19MB and 22MB; the published linux-amd64 asset is 16MB. The Homebrew formula and the Nix flake now pin the hashes of the artifacts v1.73.0 actually published.

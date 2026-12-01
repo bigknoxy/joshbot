@@ -45,6 +45,62 @@ func TestImageBuildsRebuildTheRuntimeStage(t *testing.T) {
 	}
 }
 
+// The runtime stage must upgrade the packages the base image ships.
+//
+// The base image is pinned by digest, so it carries the packages it was built
+// with. `apk add` leaves an already-installed package alone, so a package the
+// base ships stays at the base's version however fresh the build is -- until
+// it is named explicitly, which is how zlib, libssl3 and libcrypto3 each
+// outlived a base bump (#495) and how busybox outlived one more
+// (CVE-2026-140044, #539). Naming every package one CVE at a time leaves the
+// list one CVE behind, so the runtime stage upgrades them all.
+func TestTheRuntimeStageUpgradesThePackagesTheBaseImageShips(t *testing.T) {
+	dockerfile := readRepoFile(t, "Dockerfile")
+
+	runtime := runtimeStage(dockerfile)
+	if runtime == "" {
+		t.Fatal("the Dockerfile no longer has a stage named runtime; " +
+			"update the workflows' no-cache-filters and this test to match")
+	}
+
+	if !runsApkUpgrade(runtime) {
+		t.Errorf("the runtime stage does not upgrade the packages the base image " +
+			"ships. A package the base image carries stays at the base's version " +
+			"however fresh the build is, and the scan is what notices -- but only " +
+			"after the package has been published with a fix (#495, #539). Upgrade " +
+			"them all with `apk upgrade`.")
+	}
+}
+
+// runsApkUpgrade reports whether a Dockerfile stage runs `apk upgrade`.
+//
+// The command is looked for in the stage's commands, not in its comments: the
+// comment above the step says what `apk upgrade` is for, and a comment is not
+// what upgrades a package.
+func runsApkUpgrade(stage string) bool {
+	for _, line := range strings.Split(stage, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		if strings.HasPrefix(trimmed, "apk upgrade") {
+			return true
+		}
+	}
+	return false
+}
+
+// runtimeStage returns the part of a Dockerfile that follows the stage named
+// runtime.
+func runtimeStage(dockerfile string) string {
+	const marker = "AS runtime"
+	idx := strings.Index(dockerfile, marker)
+	if idx < 0 {
+		return ""
+	}
+	return dockerfile[idx:]
+}
+
 // workflowFiles lists every workflow in the repository, so a workflow added
 // later is covered by the same rule rather than by the next person's memory.
 func workflowFiles(t *testing.T) []string {

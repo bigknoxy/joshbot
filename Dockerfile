@@ -44,7 +44,16 @@ FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5
 # are named for the same reason (#495): five OpenSSL CVEs (CVE-2026-95692 and
 # friends) ship inside the base image and stay at the base's version however
 # fresh the build is, until the package is named here.
-RUN apk add --no-cache --upgrade ca-certificates tzdata zlib libssl3 libcrypto3
+#
+# Naming every package one CVE at a time leaves the list one CVE behind:
+# busybox was the third (CVE-2026-140044, fixed in 1.37.0-r32, which the base
+# image still ships as 1.37.0-r31). So the packages the base image ships are
+# upgraded as a whole -- `apk upgrade` moves every installed package to the
+# version the alpine repository has today, whatever the base was built with.
+# The named packages are still installed here, because `apk upgrade` only
+# upgrades what is already there.
+RUN apk add --no-cache --upgrade ca-certificates tzdata zlib libssl3 libcrypto3 && \
+    apk upgrade --no-cache
 
 # Create non-root user for security
 RUN adduser -D -g '' joshbot

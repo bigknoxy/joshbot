@@ -180,6 +180,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
+          # Fetch the vulnerability database fresh: the Actions cache would
+          # otherwise replay the snapshot from when it was last empty (#541).
+          cache: false
           scan-type: fs
           scan-ref: .
           scanners: vuln,misconfig,secret
@@ -230,6 +233,9 @@ jobs:
           no-cache-filters: runtime
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
+          # Fetch the vulnerability database fresh: the Actions cache would
+          # otherwise replay the snapshot from when it was last empty (#541).
+          cache: false
           scan-type: image
           image-ref: local/scan:${{ github.sha }}
           severity: CRITICAL,HIGH
